@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="terroso">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Luana Rocha · Estética Facial & Corporal</title>
+  <meta name="description" content="Limpeza de pele, microagulhamento, dermaplaning, drenagem, massagens e mais em Parelheiros, SP. Agende seu horário online.">
+
+  <!-- Fontes do manual: Cormorant Garamond (títulos) e Montserrat (textos) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Estrela de quatro pontas (símbolo da marca). Definida uma vez, usada várias vezes com <use>. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="estrela" viewBox="0 0 24 24">
+      <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/>
+    </symbol>
+  </svg>
+
+  <!-- ===== CABEÇALHO ===== -->
+  <header class="topo">
+    <div class="conteudo topo__linha">
+      <a href="#" class="logo" aria-label="Luana Rocha, início">
+        <span class="logo__estrelas" aria-hidden="true">
+          <svg class="estrela-grande"><use href="#estrela"/></svg>
+          <svg class="estrela-pequena"><use href="#estrela"/></svg>
+        </span>
+        <span class="logo__nome">Luana Rocha</span>
+      </a>
+      <nav class="menu">
+        <a href="#tratamentos">Tratamentos</a>
+        <a href="#sobre">Sobre</a>
+        <a href="#contato">Contato</a>
+        <a href="#agendar" class="botao botao--primario botao--pequeno">Agendar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== HERO: título grande + foto em arco + selo girando ===== -->
+    <section class="hero">
+      <div class="conteudo hero__grade">
+        <div class="hero__texto">
+          <p class="rotulo revelar">Estética facial & corporal</p>
+          <h1 class="revelar">Cuidado que <em>realça</em> a sua beleza natural</h1>
+          <p class="hero__sub revelar">
+            Cada atendimento começa com uma conversa. Eu avalio a sua pele,
+            explico o procedimento e acompanho o resultado de perto.
+          </p>
+          <div class="hero__botoes revelar">
+            <a href="#agendar" class="botao botao--primario">Agendar horário</a>
+            <a href="#tratamentos" class="link-seta">Ver tratamentos <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+
+        <div class="hero__visual">
+          <div class="mancha" aria-hidden="true"></div>
+          <!-- Troque o conteúdo do .arco por: <img src="img/luana.jpg" alt="Luana Rocha, esteticista"> -->
+          <div class="arco">
+            <svg class="arco__estrela" aria-hidden="true"><use href="#estrela"/></svg>
+            <span class="rotulo">Foto da Luana</span>
+          </div>
+
+          <!-- Selo redondo com texto girando em volta da estrela -->
+          <svg class="selo" viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <path id="circulo-texto" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/>
+            </defs>
+            <circle cx="100" cy="100" r="98" class="selo__fundo"/>
+            <g class="selo__giro">
+              <text class="selo__texto">
+                <textPath href="#circulo-texto" textLength="460">ESTÉTICA FACIAL &amp; CORPORAL • LUANA ROCHA • </textPath>
+              </text>
+            </g>
+            <use href="#estrela" x="80" y="80" width="40" height="40" class="selo__estrela"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FAIXA corrida com os serviços (montada pelo app.js) ===== -->
+    <div class="faixa" aria-hidden="true">
+      <div id="faixa-trilho" class="faixa__trilho"></div>
+    </div>
+
+    <!-- ===== TRATAMENTOS: lista numerada com filtro por categoria ===== -->
+    <section id="tratamentos" class="secao">
+      <div class="conteudo">
+        <div class="secao__cabeca">
+          <div class="revelar">
+            <p class="rotulo">Tratamentos</p>
+            <h2>O que eu posso <em>fazer por você</em></h2>
+          </div>
+          <div id="abas" class="abas" aria-label="Filtrar por categoria"></div>
+        </div>
+        <ol id="lista-tratamentos" class="tratamentos"></ol>
+      </div>
+    </section>
+
+    <!-- ===== SOBRE: seção escura com citação ===== -->
+    <section id="sobre" class="secao secao--escura">
+      <div class="conteudo sobre__grade">
+        <div class="retrato revelar">
+          <!-- Troque o conteúdo por: <img src="img/luana-trabalhando.jpg" alt="Luana durante um atendimento"> -->
+          <div class="circulo"><span class="rotulo">Foto</span></div>
+        </div>
+        <div>
+          <p class="rotulo revelar">Sobre mim</p>
+          <blockquote class="citacao revelar">
+            “Atendo de perto, explico cada passo e só indico o que faz sentido para a <em>sua</em> pele.”
+          </blockquote>
+          <p class="assinatura revelar">Luana Rocha · Esteticista</p>
+
+          <ul class="pilares">
+            <li class="revelar">
+              <span class="pilares__num">01</span>
+              <strong>Avaliação antes de tudo</strong>
+              <span>Nenhum procedimento sem entender a sua pele primeiro.</span>
+            </li>
+            <li class="revelar">
+              <span class="pilares__num">02</span>
+              <strong>Técnica e higiene</strong>
+              <span>Material esterilizado e ambiente preparado para você.</span>
+            </li>
+            <li class="revelar">
+              <span class="pilares__num">03</span>
+              <strong>Beleza que realça</strong>
+              <span>Resultado natural, sem exagero e sem promessas milagrosas.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== AGENDAMENTO: etapas à esquerda, ficha de resumo à direita ===== -->
+    <section id="agendar" class="secao secao--alternada">
+      <div class="conteudo">
+        <div class="revelar">
+          <p class="rotulo">Agendamento online</p>
+          <h2>Escolha o seu <em>momento</em></h2>
+        </div>
+
+        <div class="agenda">
+          <div class="agenda__etapas">
+            <div class="etapa">
+              <p class="etapa__titulo"><span>01</span> Tratamento</p>
+              <div id="lista-servicos"></div>
+            </div>
+
+            <div class="etapa">
+              <p class="etapa__titulo"><span>02</span> Dia</p>
+              <div id="lista-dias" class="dias"></div>
+            </div>
+
+            <div class="etapa">
+              <p class="etapa__titulo"><span>03</span> Horário</p>
+              <div id="lista-horarios">
+                <p class="dica">Escolha o tratamento e o dia.</p>
+              </div>
+            </div>
+          </div>
+
+          <aside id="ficha" class="ficha">
+            <span class="carimbo" aria-hidden="true">Confirmado</span>
+            <p class="rotulo">Seu horário</p>
+            <dl class="ficha__resumo">
+              <div><dt>Tratamento</dt><dd id="r-servico">—</dd></div>
+              <div><dt>Dia</dt><dd id="r-dia">—</dd></div>
+              <div><dt>Horário</dt><dd id="r-hora">—</dd></div>
+              <div><dt>Duração</dt><dd id="r-duracao">—</dd></div>
+            </dl>
+
+            <div class="ficha__picote" aria-hidden="true"></div>
+
+            <form id="form-agendamento">
+              <label for="nome">Nome</label>
+              <input type="text" id="nome" class="campo" placeholder="Como posso te chamar?" required>
+              <label for="telefone">WhatsApp</label>
+              <input type="tel" id="telefone" class="campo" placeholder="(11) 99999-0000" required>
+              <button type="submit" class="botao botao--primario botao--largo">Confirmar agendamento</button>
+            </form>
+            <p id="mensagem" class="mensagem" role="status"></p>
+            <a id="link-whatsapp" class="botao botao--contorno botao--largo" target="_blank" rel="noopener" hidden>
+              Avisar a Luana pelo WhatsApp
+            </a>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== RODAPÉ: chamada final + contato + nome gigante ===== -->
+  <footer id="contato" class="rodape">
+    <div class="conteudo">
+      <div class="rodape__chamada revelar">
+        <h2>Vamos cuidar de <em>você</em>?</h2>
+        <div class="rodape__botoes">
+          <a href="#agendar" class="botao botao--claro">Agendar meu horário</a>
+          <a href="https://wa.me/5511967966331?text=Ol%C3%A1%2C%20Luana!%20Vim%20pelo%20site." class="link-seta link-seta--claro" target="_blank" rel="noopener">Chamar no WhatsApp <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+
+      <div class="rodape__colunas">
+        <div>
+          <p class="rotulo">Endereço</p>
+          <p>Estr. Ecoturística de Parelheiros, 6964<br>Parelheiros, São Paulo - SP<br>04898-360</p>
+          <a href="https://www.google.com/maps/search/?api=1&query=Estr.+Ecotur%C3%ADstica+de+Parelheiros,+6964,+S%C3%A3o+Paulo+-+SP,+04898-360" target="_blank" rel="noopener">Como chegar</a>
+        </div>
+        <div>
+          <p class="rotulo">Contato</p>
+          <p><a href="https://wa.me/5511967966331" target="_blank" rel="noopener">(11) 96796-6331</a></p>
+          <p><a href="https://www.instagram.com/esteticaluanarocha" target="_blank" rel="noopener">@esteticaluanarocha</a></p>
+        </div>
+        <div>
+          <p class="rotulo">Atendimento</p>
+          <p>Segunda a sábado<br>9h às 18h</p>
+        </div>
+      </div>
+    </div>
+    <p class="rodape__marca" aria-hidden="true">Luana Rocha</p>
+  </footer>
+
+  <script src="dados.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
