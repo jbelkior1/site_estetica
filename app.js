@@ -1,17 +1,24 @@
 // =====================================================================
-// app.js: monta a tela e responde aos cliques.
-// Não sabe de onde vêm os dados: só chama as funções do dados.js.
+// app.js: controla a interface, filtros, modal de termo e agendamento.
+// Os dados continuam isolados em dados.js para facilitar o Supabase depois.
 // =====================================================================
 
 const WHATSAPP_LUANA = '5511967966331';
 
-// O que a cliente já escolheu
-const estado = { servico: null, dia: null, horario: null };
-const botoesServico = {};   // id do serviço -> botão, para pré-selecionar pela lista
+const estado = {
+  servico: null,
+  dia: null,
+  horario: null,
+  categoriaAtiva: 'Todos',
+};
+
+const botoesServico = {};
+const botoesAba = {};
+let todosServicos = [];
 
 const el = id => document.getElementById(id);
 
-// ----- Funções de apoio -----
+// ----- Funções utilitárias -----
 function marcarSelecionado(container, botao, seletor = '.opcao') {
   container.querySelectorAll(seletor).forEach(b => b.classList.remove('selecionado'));
   botao.classList.add('selecionado');
@@ -30,30 +37,54 @@ function semPonto(texto) {
   return texto.replace('.', '');
 }
 
-// ----- Faixa corrida com os nomes dos serviços -----
+function mascararTelefone(valor) {
+  const digitos = valor.replace(/\D/g, '').slice(0, 11);
+  if (digitos.length <= 2) return digitos;
+  if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+  if (digitos.length <= 10) return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
+  return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
+}
+
+function emailValido(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+// ----- Faixa corrida -----
 function montarFaixa(lista) {
   const itens = lista
     .map(s => `<span>${s.nome}</span><svg class="faixa__estrela"><use href="#estrela"/></svg>`)
     .join('');
-  el('faixa-trilho').innerHTML = itens + itens;   // repetido 2x para o loop não ter "buraco"
+  el('faixa-trilho').innerHTML = itens + itens;
 }
 
-// ----- Seção Tratamentos: abas + lista numerada -----
+// ----- Seção Tratamentos: abas + lista editorial -----
+function selecionarCategoria(categoria) {
+  estado.categoriaAtiva = categoria;
+  Object.entries(botoesAba).forEach(([cat, btn]) => {
+    const ativa = cat === categoria;
+    btn.classList.toggle('ativa', ativa);
+    btn.setAttribute('aria-selected', String(ativa));
+  });
+  const filtrada = categoria === 'Todos'
+    ? todosServicos
+    : todosServicos.filter(s => s.categoria === categoria);
+  montarTratamentos(filtrada);
+}
+
 function montarAbas(lista) {
   const div = el('abas');
+  div.innerHTML = '';
   const categorias = ['Todos', ...new Set(lista.map(s => s.categoria))];
 
   categorias.forEach((categoria, i) => {
     const aba = document.createElement('button');
     aba.type = 'button';
+    aba.role = 'tab';
     aba.className = 'aba' + (i === 0 ? ' ativa' : '');
+    aba.setAttribute('aria-selected', String(i === 0));
     aba.textContent = categoria;
-    aba.addEventListener('click', () => {
-      div.querySelectorAll('.aba').forEach(a => a.classList.remove('ativa'));
-      aba.classList.add('ativa');
-      const filtrada = categoria === 'Todos' ? lista : lista.filter(s => s.categoria === categoria);
-      montarTratamentos(filtrada);
-    });
+    aba.addEventListener('click', () => selecionarCategoria(categoria));
+    botoesAba[categoria] = aba;
     div.appendChild(aba);
   });
 }
@@ -64,7 +95,7 @@ function montarTratamentos(lista) {
   lista.forEach((s, i) => {
     const li = document.createElement('li');
     li.className = 'tratamento';
-    li.style.animationDelay = `${i * 50}ms`;   // entram um depois do outro
+    li.style.animationDelay = `${i * 45}ms`;
     li.innerHTML = `
       <span class="tratamento__num">${String(i + 1).padStart(2, '0')}</span>
       <div>
@@ -79,7 +110,18 @@ function montarTratamentos(lista) {
   });
 }
 
-// ----- Etapa 1: serviços agrupados por categoria -----
+// Cards de especialidades levam direto ao filtro de tratamentos
+function ativarCardsEspecialidades() {
+  document.querySelectorAll('.card-esp[data-categoria]').forEach(card => {
+    card.addEventListener('click', () => {
+      const cat = card.dataset.categoria;
+      selecionarCategoria(cat);
+      el('tratamentos').scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+}
+
+// ----- Agenda Etapa 1: serviços por categoria -----
 function montarOpcoesServico(lista) {
   const div = el('lista-servicos');
   div.innerHTML = '';
@@ -92,7 +134,7 @@ function montarOpcoesServico(lista) {
       const botao = document.createElement('button');
       botao.type = 'button';
       botao.className = 'opcao';
-      botao.textContent = s.nome;
+      botao.innerHTML = `${s.nome} <small>${s.duracao_min} min</small>`;
       botao.addEventListener('click', () => escolherServico(s));
       botoesServico[s.id] = botao;
       grupo.querySelector('.opcoes').appendChild(botao);
@@ -104,11 +146,13 @@ function montarOpcoesServico(lista) {
 
 function escolherServico(servico) {
   estado.servico = servico;
-  marcarSelecionado(el('lista-servicos'), botoesServico[servico.id]);
+  if (botoesServico[servico.id]) {
+    marcarSelecionado(el('lista-servicos'), botoesServico[servico.id]);
+  }
   mostrarHorarios();
 }
 
-// ----- Etapa 2: faixa com os próximos dias de atendimento -----
+// ----- Agenda Etapa 2: faixa de dias disponíveis -----
 async function montarDias() {
   const dias = await listarDiasDisponiveis(14);
   const div = el('lista-dias');
@@ -134,14 +178,14 @@ async function montarDias() {
   });
 }
 
-// ----- Etapa 3: horários livres, separados em manhã e tarde -----
+// ----- Agenda Etapa 3: horários livres -----
 async function mostrarHorarios() {
   estado.horario = null;
   atualizarFicha();
 
   const div = el('lista-horarios');
   if (!estado.servico || !estado.dia) {
-    div.innerHTML = '<p class="dica">Escolha o tratamento e o dia.</p>';
+    div.innerHTML = '<p class="dica">Selecione um tratamento e um dia para ver os horários livres.</p>';
     return;
   }
 
@@ -149,7 +193,7 @@ async function mostrarHorarios() {
   div.innerHTML = '';
 
   if (horarios.length === 0) {
-    div.innerHTML = '<p class="dica">Nenhum horário livre nesse dia. Tente outro dia.</p>';
+    div.innerHTML = '<p class="dica">Nenhum horário livre nesse dia. Tente escolher outro dia acima.</p>';
     return;
   }
 
@@ -181,14 +225,13 @@ async function mostrarHorarios() {
   });
 }
 
-// ----- Ficha de resumo (lado direito) -----
+// ----- Ficha de resumo -----
 function atualizarFicha() {
   el('r-servico').textContent = estado.servico ? estado.servico.nome : '—';
   el('r-duracao').textContent = estado.servico ? `${estado.servico.duracao_min} min` : '—';
-  el('r-dia').textContent     = estado.dia ? formatarDia(estado.dia) : '—';
-  el('r-hora').textContent    = estado.horario ? formatarHora(estado.horario) : '—';
+  el('r-dia').textContent = estado.dia ? formatarDia(estado.dia) : '—';
+  el('r-hora').textContent = estado.horario ? formatarHora(estado.horario) : '—';
 
-  // mudou alguma escolha: some o carimbo e a mensagem antiga
   el('ficha').classList.remove('ficha--confirmada');
   el('mensagem').textContent = '';
   el('link-whatsapp').hidden = true;
@@ -199,32 +242,80 @@ function mostrarMensagem(texto, erro = false) {
   el('mensagem').classList.toggle('mensagem--erro', erro);
 }
 
-// ----- Confirmar -----
+// ----- Formulário de agendamento (nome, e-mail, WhatsApp, observações e termo) -----
+el('telefone').addEventListener('input', (e) => {
+  e.target.value = mascararTelefone(e.target.value);
+});
+
 el('form-agendamento').addEventListener('submit', async (e) => {
   e.preventDefault();
 
   if (!estado.servico || !estado.dia || !estado.horario) {
-    mostrarMensagem('Escolha o tratamento, o dia e o horário.', true);
+    mostrarMensagem('Escolha o tratamento, o dia e o horário ao lado antes de confirmar.', true);
     return;
   }
 
   const nome = el('nome').value.trim();
+  const email = el('email').value.trim();
   const telefone = el('telefone').value.trim();
+  const observacoes = el('observacoes').value.trim();
+  const aceitouTermo = el('aceite-termo').checked;
+
+  if (!nome) {
+    mostrarMensagem('Por favor, informe o seu nome completo.', true);
+    el('nome').focus();
+    return;
+  }
+
+  if (!email || !emailValido(email)) {
+    mostrarMensagem('Por favor, informe um e-mail válido para enviarmos o resumo.', true);
+    el('email').focus();
+    return;
+  }
+
+  if (telefone.replace(/\D/g, '').length < 10) {
+    mostrarMensagem('Por favor, informe seu WhatsApp com DDD.', true);
+    el('telefone').focus();
+    return;
+  }
+
+  if (!aceitouTermo) {
+    mostrarMensagem('Para concluir, marque que leu e concorda com o Termo de Agendamento.', true);
+    el('aceite-termo').focus();
+    return;
+  }
+
   const servico = estado.servico;
   const horario = estado.horario;
 
   try {
-    await agendar(servico, horario, nome, telefone);
+    const reserva = await agendar(servico, horario, {
+      nome,
+      email,
+      telefone,
+      observacoes,
+      aceitouTermo,
+    });
 
     const dia = horario.toLocaleDateString('pt-BR');
     const hora = formatarHora(horario);
 
-    await mostrarHorarios();          // atualiza a lista: o horário marcado some
-    el('r-hora').textContent = hora;  // mas a ficha continua mostrando o que foi marcado
+    await mostrarHorarios();
+    el('r-hora').textContent = hora;
     el('ficha').classList.add('ficha--confirmada');
-    mostrarMensagem(`Pronto, ${nome}! Te espero no dia ${dia} às ${hora}.`);
+    mostrarMensagem(
+      `Pronto, ${nome}! Pré-reserva ${reserva.codigo} confirmada para ${dia} às ${hora}. Um resumo foi preparado para ${email}.`
+    );
 
-    const texto = `Olá, Luana! Agendei pelo site: ${servico.nome}, dia ${dia} às ${hora}. Meu nome é ${nome}.`;
+    let texto = `Olá, Luana! Fiz um agendamento pelo site (${reserva.codigo}):\n`
+      + `• Tratamento: ${servico.nome}\n`
+      + `• Data: ${dia} às ${hora}\n`
+      + `• Nome: ${nome}\n`
+      + `• E-mail: ${email}`;
+    if (observacoes) {
+      texto += `\n• Observações: ${observacoes}`;
+    }
+
     el('link-whatsapp').href = `https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(texto)}`;
     el('link-whatsapp').hidden = false;
 
@@ -233,6 +324,55 @@ el('form-agendamento').addEventListener('submit', async (e) => {
     mostrarMensagem(erro.message, true);
   }
 });
+
+// ----- Modal do Termo de Agendamento -----
+function ativarModalTermo() {
+  const modal = el('modal-termo');
+  const abrir = () => {
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+  };
+  const fechar = () => {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+  };
+
+  el('abrir-termo').addEventListener('click', abrir);
+  el('abrir-termo-rodape').addEventListener('click', abrir);
+
+  modal.querySelectorAll('[data-fechar-modal]').forEach(btn => {
+    btn.addEventListener('click', fechar);
+  });
+
+  el('concordar-termo').addEventListener('click', () => {
+    el('aceite-termo').checked = true;
+    fechar();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.hidden) fechar();
+  });
+}
+
+// ----- Menu mobile -----
+function ativarMenuMobile() {
+  const btn = el('btn-menu');
+  const drawer = el('menu-drawer');
+  if (!btn || !drawer) return;
+
+  btn.addEventListener('click', () => {
+    const aberto = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', String(!aberto));
+    drawer.hidden = aberto;
+  });
+
+  drawer.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      btn.setAttribute('aria-expanded', 'false');
+      drawer.hidden = true;
+    });
+  });
+}
 
 // ----- Animação de aparecer ao rolar -----
 function ativarRevelar() {
@@ -243,19 +383,35 @@ function ativarRevelar() {
         observador.unobserve(entrada.target);
       }
     });
-  }, { threshold: 0.15 });
+  }, { threshold: 0.12 });
 
   document.querySelectorAll('.revelar').forEach(item => observador.observe(item));
 }
 
+// ----- Cabeçalho muda de transparente (sobre o hero) para claro ao rolar -----
+function ativarCabecalhoScroll() {
+  const topo = el('topo');
+  if (!topo) return;
+  const atualizar = () => {
+    topo.classList.toggle('topo--rolado', window.scrollY > 40);
+  };
+  atualizar();
+  window.addEventListener('scroll', atualizar, { passive: true });
+}
+
 // ----- Início -----
 async function iniciar() {
+  ativarCabecalhoScroll();
   ativarRevelar();
-  const lista = await listarServicos();
-  montarFaixa(lista);
-  montarAbas(lista);
-  montarTratamentos(lista);
-  montarOpcoesServico(lista);
+  ativarModalTermo();
+  ativarMenuMobile();
+
+  todosServicos = await listarServicos();
+  montarFaixa(todosServicos);
+  montarAbas(todosServicos);
+  montarTratamentos(todosServicos);
+  ativarCardsEspecialidades();
+  montarOpcoesServico(todosServicos);
   await montarDias();
 }
 
