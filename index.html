@@ -95,25 +95,30 @@
     <!-- ===== HERO: foto da Luana "suspensa" à esquerda, saindo do painel (referência SJ) ===== -->
     <section class="hero">
       <div class="conteudo hero__grade">
-        <figure class="retrato revelar">
-          <div class="retrato__brilho" aria-hidden="true"></div>
-          <span class="retrato__palavra retrato__palavra--1" aria-hidden="true">Limpeza de pele</span>
-          <span class="retrato__palavra retrato__palavra--2" aria-hidden="true">Microagulhamento</span>
-          <span class="retrato__palavra retrato__palavra--3" aria-hidden="true">Drenagem</span>
-          <div class="retrato__painel" aria-hidden="true"></div>
-          <div class="retrato__recorte">
-            <img src="img/luana.png" alt="Luana Rocha sorrindo, com o uniforme verde-água de esteticista" width="860" height="802">
+        <figure class="cena">
+          <svg class="cena__linhas" viewBox="0 0 600 640" aria-hidden="true">
+            <path d="M300 40 C318 190 410 282 560 300 C410 318 318 410 300 560 C282 410 190 318 40 300 C190 282 282 190 300 40Z"/>
+            <path d="M300 110 C312 220 380 288 490 300 C380 312 312 380 300 490 C288 380 220 312 110 300 C220 288 288 220 300 110Z"/>
+          </svg>
+          <div class="cena__brilho" aria-hidden="true"></div>
+          <img class="cena__luana" src="img/luana.png" alt="Luana Rocha sorrindo, com o uniforme verde-água de esteticista" width="860" height="802">
+
+          <div class="cena__mini cena__mini--a" aria-hidden="true">
+            <img src="img/especialidade-facial.jpg" alt="" width="896" height="1200">
+            <span>Estética facial</span>
           </div>
-          <span class="retrato__palavra retrato__palavra--frente" aria-hidden="true">Estética</span>
-          <figcaption class="retrato__selo">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#estrela"/></svg>
-            <span><strong>Luana Rocha</strong>Esteticista facial e corporal</span>
-          </figcaption>
+          <div class="cena__mini cena__mini--b" aria-hidden="true">
+            <img src="img/especialidade-corporal.jpg" alt="" width="896" height="1200">
+            <span>Estética corporal</span>
+          </div>
+          <span class="cena__fio cena__fio--a" aria-hidden="true"></span>
+          <span class="cena__fio cena__fio--b" aria-hidden="true"></span>
+
+          <figcaption class="cena__selo">Avaliação antes de cada protocolo</figcaption>
         </figure>
 
         <div class="hero__texto">
-          <p class="rotulo revelar">Estética facial &amp; corporal · Parelheiros, SP</p>
-          <h1 class="revelar">Cuidado que realça a sua <em>beleza natural</em></h1>
+          <h1 class="revelar">Cuidado que realça a sua <em>beleza natural</em>, em Parelheiros</h1>
           <p class="hero__sub revelar">
             Limpeza de pele, microagulhamento, drenagem linfática e outros cuidados faciais e corporais,
             com avaliação antes de cada protocolo e atendimento sem pressa.
