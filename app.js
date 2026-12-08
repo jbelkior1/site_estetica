@@ -9,11 +9,9 @@ const estado = {
   servico: null,
   dia: null,
   horario: null,
-  categoriaAtiva: 'Todos',
 };
 
 const botoesServico = {};
-const botoesAba = {};
 let todosServicos = [];
 
 const el = id => document.getElementById(id);
@@ -57,67 +55,61 @@ function montarFaixa(lista) {
   el('faixa-trilho').innerHTML = itens + itens;
 }
 
-// ----- Seção Tratamentos: abas + lista editorial -----
-function selecionarCategoria(categoria) {
-  estado.categoriaAtiva = categoria;
-  Object.entries(botoesAba).forEach(([cat, btn]) => {
-    const ativa = cat === categoria;
-    btn.classList.toggle('ativa', ativa);
-    btn.setAttribute('aria-selected', String(ativa));
-  });
-  const filtrada = categoria === 'Todos'
-    ? todosServicos
-    : todosServicos.filter(s => s.categoria === categoria);
-  montarTratamentos(filtrada);
-}
+// ----- Catálogo: um bloco por categoria, com a foto ao lado (como na referência) -----
+const CATALOGO = {
+  Facial:   { id: 'cat-facial',   titulo: 'faciais',   foto: 'img/especialidade-facial.jpg',
+              alt: 'Ambiente e produtos de estética facial sob luz natural' },
+  Corporal: { id: 'cat-corporal', titulo: 'corporais', foto: 'img/especialidade-corporal.jpg',
+              alt: 'Maca com toalhas claras e óleo para estética corporal' },
+  Capilar:  { id: 'cat-capilar',  titulo: 'capilares', foto: 'img/especialidade-capilar.jpg',
+              alt: 'Sérum, escova de madeira e toalhas para cuidados capilares' },
+};
 
-function montarAbas(lista) {
-  const div = el('abas');
-  div.innerHTML = '';
-  const categorias = ['Todos', ...new Set(lista.map(s => s.categoria))];
+function montarCatalogo(lista) {
+  const raiz = el('catalogo');
+  raiz.innerHTML = '';
 
-  categorias.forEach((categoria, i) => {
-    const aba = document.createElement('button');
-    aba.type = 'button';
-    aba.role = 'tab';
-    aba.className = 'aba' + (i === 0 ? ' ativa' : '');
-    aba.setAttribute('aria-selected', String(i === 0));
-    aba.textContent = categoria;
-    aba.addEventListener('click', () => selecionarCategoria(categoria));
-    botoesAba[categoria] = aba;
-    div.appendChild(aba);
-  });
-}
-
-function montarTratamentos(lista) {
-  const ol = el('lista-tratamentos');
-  ol.innerHTML = '';
-  lista.forEach((s, i) => {
-    const li = document.createElement('li');
-    li.className = 'tratamento';
-    li.style.animationDelay = `${i * 45}ms`;
-    li.innerHTML = `
-      <span class="tratamento__num">${String(i + 1).padStart(2, '0')}</span>
-      <div>
-        <h3>${s.nome}</h3>
-        <p>${s.descricao}</p>
+  [...new Set(lista.map(s => s.categoria))].forEach((categoria, i) => {
+    const info = CATALOGO[categoria] || { id: `cat-${i}`, titulo: categoria.toLowerCase(), foto: '', alt: '' };
+    const bloco = document.createElement('article');
+    bloco.className = 'cat-bloco' + (i % 2 ? ' cat-bloco--invertido' : '');
+    bloco.id = info.id;
+    bloco.innerHTML = `
+      <figure class="cat-bloco__foto revelar">
+        <img src="${info.foto}" alt="${info.alt}" loading="lazy" width="896" height="1200">
+      </figure>
+      <div class="cat-bloco__conteudo">
+        <h2 class="revelar">Conheça os<br><em>procedimentos ${info.titulo}</em></h2>
+        <ul class="cat-bloco__lista"></ul>
       </div>
-      <span class="tratamento__meta">${s.categoria} · ${s.duracao_min} min</span>
-      <a href="#agendar" class="tratamento__link">Agendar <span aria-hidden="true">→</span></a>
     `;
-    li.querySelector('a').addEventListener('click', () => escolherServico(s));
-    ol.appendChild(li);
-  });
-}
 
-// Cards de especialidades levam direto ao filtro de tratamentos
-function ativarCardsEspecialidades() {
-  document.querySelectorAll('.card-esp[data-categoria]').forEach(card => {
-    card.addEventListener('click', () => {
-      const cat = card.dataset.categoria;
-      selecionarCategoria(cat);
-      el('tratamentos').scrollIntoView({ behavior: 'smooth' });
+    const ul = bloco.querySelector('ul');
+    lista.filter(s => s.categoria === categoria).forEach(s => {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <a href="#agendar" class="servico">
+          <span class="servico__nome">${s.nome}</span>
+          <span class="servico__desc">${s.descricao}</span>
+          <span class="servico__meta">${s.duracao_min} min · Agendar</span>
+        </a>
+      `;
+      li.querySelector('a').addEventListener('click', () => escolherServico(s));
+      ul.appendChild(li);
     });
+
+    const ajuda = document.createElement('li');
+    ajuda.innerHTML = `
+      <a href="https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(`Olá, Luana! Quero saber qual procedimento ${categoria.toLowerCase()} combina comigo.`)}"
+         class="servico servico--ajuda" target="_blank" rel="noopener">
+        <span class="servico__nome">Não sabe qual escolher?</span>
+        <span class="servico__desc">Conte o que você quer melhorar e a Luana indica o procedimento certo.</span>
+        <span class="servico__meta">Falar no WhatsApp</span>
+      </a>
+    `;
+    ul.appendChild(ajuda);
+
+    raiz.appendChild(bloco);
   });
 }
 
@@ -402,16 +394,14 @@ function ativarCabecalhoScroll() {
 // ----- Início -----
 async function iniciar() {
   ativarCabecalhoScroll();
-  ativarRevelar();
   ativarModalTermo();
   ativarMenuMobile();
 
   todosServicos = await listarServicos();
   montarFaixa(todosServicos);
-  montarAbas(todosServicos);
-  montarTratamentos(todosServicos);
-  ativarCardsEspecialidades();
+  montarCatalogo(todosServicos);
   montarOpcoesServico(todosServicos);
+  ativarRevelar();
   await montarDias();
 }
 
