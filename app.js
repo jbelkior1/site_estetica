@@ -49,6 +49,7 @@ function emailValido(email) {
 
 // ----- Faixa corrida -----
 function montarFaixa(lista) {
+  if (!el('faixa-trilho')) return;
   const itens = lista
     .map(s => `<span>${s.nome}</span><svg class="faixa__estrela"><use href="#estrela"/></svg>`)
     .join('');
