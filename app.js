@@ -64,6 +64,8 @@ const CATALOGO = {
               alt: 'Maca com toalhas claras e óleo para estética corporal' },
   Capilar:  { id: 'cat-capilar',  titulo: 'capilares', foto: 'img/especialidade-capilar.jpg',
               alt: 'Sérum, escova de madeira e toalhas para cuidados capilares' },
+  Unhas:    { id: 'cat-unhas',    titulo: 'de unhas',  foto: 'img/especialidade-unhas.jpg',
+              alt: 'Mesa de manicure com esmaltes e ferramentas para cuidados das unhas' },
 };
 
 function montarCatalogo(lista) {

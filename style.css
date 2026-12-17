@@ -372,7 +372,7 @@ a:hover { color: var(--profundo); }
 .secao__cabeca--centro { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 12px; }
 .secao__cabeca--centro .secao__desc { justify-self: center; }
 
-.categorias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; max-width: 980px; margin: 0 auto; }
+.categorias { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 28px; max-width: 980px; margin: 0 auto; }
 .categoria {
   position: relative;
   display: block;

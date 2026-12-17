@@ -73,6 +73,86 @@ const servicos = [
     preco: 0,
     descricao: 'Remoção delicada dos pelos pela raiz, com cuidado para manter a pele confortável.',
   },
+  {
+    id: 11,
+    nome: 'Ventosa',
+    categoria: 'Corporal',
+    duracao_min: 45,
+    preco: 0,
+    descricao: 'Estimula a circulação e ajuda a reduzir a aparência de celulite e a sensação de peso nas pernas.',
+  },
+  {
+    id: 12,
+    nome: 'Pedras Quentes',
+    categoria: 'Corporal',
+    duracao_min: 60,
+    preco: 0,
+    descricao: 'Massagem com pedras aquecidas que relaxa a musculatura e alivia tensões do corpo.',
+  },
+  {
+    id: 13,
+    nome: 'Drenagem com Bambu',
+    categoria: 'Corporal',
+    duracao_min: 60,
+    preco: 0,
+    descricao: 'Modelagem com hastes de bambu que estimulam a circulação e ajudam a definir o contorno corporal.',
+  },
+  {
+    id: 14,
+    nome: 'Radiofrequência',
+    categoria: 'Corporal',
+    duracao_min: 45,
+    preco: 0,
+    descricao: 'Aquecimento profundo que estimula a produção de colágeno e melhora a firmeza da pele.',
+  },
+  {
+    id: 15,
+    nome: 'Pump',
+    categoria: 'Corporal',
+    duracao_min: 45,
+    preco: 0,
+    descricao: 'Tratamento que combina sucção e movimento para estimular a circulação e melhorar a textura da pele.',
+  },
+  {
+    id: 16,
+    nome: 'Endermo',
+    categoria: 'Corporal',
+    duracao_min: 60,
+    preco: 0,
+    descricao: 'Técnica de massagem a vácuo que trabalha o contorno e a firmeza do corpo.',
+  },
+  {
+    id: 17,
+    nome: 'Corrente Russa',
+    categoria: 'Corporal',
+    duracao_min: 40,
+    preco: 0,
+    descricao: 'Estimulação elétrica suave que tonifica a musculatura e ajuda a modelar o corpo.',
+  },
+  {
+    id: 18,
+    nome: 'Depilação a Laser',
+    categoria: 'Corporal',
+    duracao_min: 30,
+    preco: 0,
+    descricao: 'Remoção dos pelos com laser, com sessões espaçadas para resultados duradouros.',
+  },
+  {
+    id: 19,
+    nome: 'Manicure',
+    categoria: 'Unhas',
+    duracao_min: 45,
+    preco: 0,
+    descricao: 'Cuidado completo das unhas das mãos, com esmaltação e acabamento.',
+  },
+  {
+    id: 20,
+    nome: 'Cutilagem Russa',
+    categoria: 'Unhas',
+    duracao_min: 40,
+    preco: 0,
+    descricao: 'Remoção delicada da cutícula com broca, deixando as unhas com acabamento limpo e uniforme.',
+  },
 
   // Capilar
   {
@@ -87,9 +167,9 @@ const servicos = [
 
 // Horário de atendimento (em minutos desde 00:00).
 const HORARIO = {
-  dias: [1, 2, 3, 4, 5, 6],   // 0 = domingo, 1 = segunda ... 6 = sábado
+  dias: [6],                  // 0 = domingo, 1 = segunda ... 6 = sábado (online: somente sábado)
   abertura: 9 * 60,           // 09:00
-  fechamento: 18 * 60,        // 18:00
+  fechamento: 16 * 60,        // 16:00
   almocoInicio: 12 * 60,      // 12:00
   almocoFim: 13 * 60,         // 13:00
   passo: 30,                  // intervalos de 30 em 30 min
