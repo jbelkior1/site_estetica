@@ -1,6 +1,6 @@
 // =====================================================================
-// dados.js: dados iniciais (mock local).
-// Quando ligarmos o Supabase, só ESTE arquivo muda. O app.js continua igual.
+// dados.js: serviços, horários e ligação com o Supabase (reservas).
+// O app.js continua igual; só este arquivo fala com o banco.
 // =====================================================================
 
 // Tratamentos: lista do material da Luana Rocha.
@@ -175,10 +175,14 @@ const HORARIO = {
   passo: 30,                  // intervalos de 30 em 30 min
 };
 
-const agendamentos = [];      // em memória durante a fase de protótipo/visual
+// ----- Supabase: reservas compartilhadas entre todas as pessoas -----
+// A chave publishable é pública por desenho. A segurança fica no banco (RLS + funções).
+const SUPABASE_URL = 'https://naygeopwdcfwktuxoiwp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_dwymbMBtsuuLbojkjq-cMw_rLYBCClx';
+const supabaseCliente = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-function temConflito(inicio, fim) {
-  return agendamentos.some(a => inicio < a.fim && fim > a.inicio);
+function temConflito(inicio, fim, ocupados) {
+  return ocupados.some(a => inicio < a.fim && fim > a.inicio);
 }
 
 async function listarServicos() {
@@ -199,9 +203,20 @@ async function listarDiasDisponiveis(quantidade) {
   return dias;
 }
 
+// Busca no banco os horários já ocupados naquele dia (sem nome, telefone ou e-mail)
+async function carregarOcupados(data) {
+  const { data: linhas, error } = await supabaseCliente.rpc('horarios_ocupados', { dia: data });
+  if (error) {
+    throw new Error('Não foi possível carregar os horários agora. Tente novamente em instantes.');
+  }
+  return linhas.map(l => ({ inicio: new Date(l.inicio), fim: new Date(l.fim) }));
+}
+
 async function listarHorariosLivres(data, servico) {
   const dia = new Date(`${data}T00:00:00`);
   if (!HORARIO.dias.includes(dia.getDay())) return [];
+
+  const ocupados = await carregarOcupados(data);
 
   const livres = [];
   for (let min = HORARIO.abertura; min + servico.duracao_min <= HORARIO.fechamento; min += HORARIO.passo) {
@@ -213,7 +228,7 @@ async function listarHorariosLivres(data, servico) {
     inicio.setMinutes(min);
     const fim = new Date(inicio.getTime() + servico.duracao_min * 60000);
 
-    if (!temConflito(inicio, fim) && inicio > new Date()) {
+    if (!temConflito(inicio, fim, ocupados) && inicio > new Date()) {
       livres.push(inicio);
     }
   }
@@ -230,12 +245,27 @@ async function agendar(servico, inicio, dadosCliente) {
   }
 
   const fim = new Date(inicio.getTime() + servico.duracao_min * 60000);
-  if (temConflito(inicio, fim)) {
-    throw new Error('Esse horário acabou de ser ocupado. Escolha outro, por favor.');
+
+  // O banco revalida o horário e impede duplicado, mesmo se duas pessoas confirmarem juntas
+  const { data: codigo, error } = await supabaseCliente.rpc('criar_reserva', {
+    p_servico_id: String(servico.id),
+    p_servico_nome: servico.nome,
+    p_inicio: inicio.toISOString(),
+    p_fim: fim.toISOString(),
+    p_nome: cliente.nome,
+    p_email: cliente.email,
+    p_telefone: cliente.telefone,
+    p_observacoes: cliente.observacoes || '',
+  });
+
+  if (error) {
+    const msg = error.message && error.message.includes('ocupado')
+      ? 'Esse horário acabou de ser ocupado. Escolha outro, por favor.'
+      : 'Não foi possível concluir a reserva agora. Tente novamente em instantes.';
+    throw new Error(msg);
   }
 
-  const codigo = `LR-${String(Math.floor(1000 + Math.random() * 9000))}`;
-  const registro = {
+  return {
     codigo,
     servico_id: servico.id,
     servico_nome: servico.nome,
@@ -245,10 +275,5 @@ async function agendar(servico, inicio, dadosCliente) {
     email: cliente.email,
     telefone: cliente.telefone,
     observacoes: cliente.observacoes || '',
-    aceitou_termo: true,
-    criado_em: new Date().toISOString(),
   };
-
-  agendamentos.push(registro);
-  return registro;
 }
