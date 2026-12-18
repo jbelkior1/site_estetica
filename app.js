@@ -3,7 +3,7 @@
 // Os dados continuam isolados em dados.js para facilitar o Supabase depois.
 // =====================================================================
 
-const WHATSAPP_LUANA = '5511972936271'; // TESTE: voltar para o número da Luana antes de publicar
+const WHATSAPP_LUANA = '5511967966331';
 
 const estado = {
   servico: null,
