@@ -304,14 +304,16 @@ el('form-agendamento').addEventListener('submit', async (e) => {
       `Pronto, ${nome}! Pré-reserva ${reserva.codigo} para ${dia} às ${hora}. Envie a mensagem pelo WhatsApp para a Luana confirmar.`
     );
 
-    let texto = `Olá, Luana! Fiz um agendamento pelo site (${reserva.codigo}):\n`
-      + `• Tratamento: ${servico.nome}\n`
-      + `• Data: ${dia} às ${hora}\n`
-      + `• Nome: ${nome}\n`
-      + `• E-mail: ${email}\n`
-      + `• WhatsApp: ${telefone}`;
+    let texto = `Olá, Luana! 💛 *Nova reserva pelo site*\n\n`
+      + `✨ *Tratamento:* ${servico.nome}\n`
+      + `📅 *Data:* ${dia}\n`
+      + `⏰ *Horário:* ${hora}\n\n`
+      + `👤 *Cliente:* ${nome}\n`
+      + `📱 *WhatsApp:* ${telefone}\n`
+      + `✉️ *E-mail:* ${email}\n\n`
+      + `🔖 *Código:* ${reserva.codigo}`;
     if (observacoes) {
-      texto += `\n• Observações: ${observacoes}`;
+      texto += `\n\n📝 *Observações:* ${observacoes}`;
     }
 
     const urlWhatsapp = `https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(texto)}`;
