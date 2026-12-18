@@ -283,6 +283,8 @@ el('form-agendamento').addEventListener('submit', async (e) => {
   const servico = estado.servico;
   const horario = estado.horario;
 
+  const janelaWhatsapp = window.open('', '_blank');
+
   try {
     const reserva = await agendar(servico, horario, {
       nome,
@@ -299,23 +301,29 @@ el('form-agendamento').addEventListener('submit', async (e) => {
     el('r-hora').textContent = hora;
     el('ficha').classList.add('ficha--confirmada');
     mostrarMensagem(
-      `Pronto, ${nome}! Pré-reserva ${reserva.codigo} confirmada para ${dia} às ${hora}. Um resumo foi preparado para ${email}.`
+      `Pronto, ${nome}! Pré-reserva ${reserva.codigo} para ${dia} às ${hora}. Envie a mensagem pelo WhatsApp para a Luana confirmar.`
     );
 
     let texto = `Olá, Luana! Fiz um agendamento pelo site (${reserva.codigo}):\n`
       + `• Tratamento: ${servico.nome}\n`
       + `• Data: ${dia} às ${hora}\n`
       + `• Nome: ${nome}\n`
-      + `• E-mail: ${email}`;
+      + `• E-mail: ${email}\n`
+      + `• WhatsApp: ${telefone}`;
     if (observacoes) {
       texto += `\n• Observações: ${observacoes}`;
     }
 
-    el('link-whatsapp').href = `https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(texto)}`;
+    const urlWhatsapp = `https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(texto)}`;
+    el('link-whatsapp').href = urlWhatsapp;
     el('link-whatsapp').hidden = false;
+    if (janelaWhatsapp) {
+      janelaWhatsapp.location.href = urlWhatsapp;
+    }
 
     e.target.reset();
   } catch (erro) {
+    if (janelaWhatsapp) janelaWhatsapp.close();
     mostrarMensagem(erro.message, true);
   }
 });
