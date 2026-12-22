@@ -174,7 +174,10 @@ async function montarDias() {
 }
 
 // ----- Agenda Etapa 3: horários livres -----
+let buscaHorarios = 0;
+
 async function mostrarHorarios() {
+  const busca = ++buscaHorarios;
   estado.horario = null;
   atualizarFicha();
 
@@ -184,7 +187,16 @@ async function mostrarHorarios() {
     return;
   }
 
-  const horarios = await listarHorariosLivres(estado.dia, estado.servico);
+  div.innerHTML = '<p class="dica">Carregando horários...</p>';
+  let horarios;
+  try {
+    horarios = await listarHorariosLivres(estado.dia, estado.servico);
+  } catch (erro) {
+    if (busca !== buscaHorarios) return;
+    div.innerHTML = '<p class="dica">Não foi possível carregar os horários. Toque no dia novamente para tentar.</p>';
+    return;
+  }
+  if (busca !== buscaHorarios) return; // a cliente já escolheu outro dia ou tratamento
   div.innerHTML = '';
 
   if (horarios.length === 0) {
@@ -242,8 +254,11 @@ el('telefone').addEventListener('input', (e) => {
   e.target.value = mascararTelefone(e.target.value);
 });
 
+let enviandoReserva = false;
+
 el('form-agendamento').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (enviandoReserva) return;
 
   if (!estado.servico || !estado.dia || !estado.horario) {
     mostrarMensagem('Escolha o tratamento, o dia e o horário ao lado antes de confirmar.', true);
@@ -263,7 +278,7 @@ el('form-agendamento').addEventListener('submit', async (e) => {
   }
 
   if (!email || !emailValido(email)) {
-    mostrarMensagem('Por favor, informe um e-mail válido para enviarmos o resumo.', true);
+    mostrarMensagem('Por favor, informe um e-mail válido.', true);
     el('email').focus();
     return;
   }
@@ -284,6 +299,9 @@ el('form-agendamento').addEventListener('submit', async (e) => {
   const horario = estado.horario;
 
   const janelaWhatsapp = window.open('', '_blank');
+  const botaoEnviar = e.target.querySelector('button[type="submit"]');
+  enviandoReserva = true;
+  botaoEnviar.disabled = true;
 
   try {
     const reserva = await agendar(servico, horario, {
@@ -326,7 +344,11 @@ el('form-agendamento').addEventListener('submit', async (e) => {
     e.target.reset();
   } catch (erro) {
     if (janelaWhatsapp) janelaWhatsapp.close();
+    await mostrarHorarios(); // atualiza a lista: o horário pode ter sido ocupado
     mostrarMensagem(erro.message, true);
+  } finally {
+    enviandoReserva = false;
+    botaoEnviar.disabled = false;
   }
 });
 

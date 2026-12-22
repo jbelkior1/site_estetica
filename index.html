@@ -143,7 +143,7 @@
 
       <div class="conteudo">
         <ul class="hero__faixa revelar">
-          <li><strong>19</strong><span>procedimentos faciais, corporais e capilares</span></li>
+          <li><strong>19</strong><span>procedimentos faciais, corporais, capilares e de unhas</span></li>
           <li><strong>Seg. a sáb.</strong><span>seg. a sex. com horário marcado; sáb. das 9h às 16h</span></li>
           <li><strong>Avaliação</strong><span>individual antes de cada protocolo</span></li>
         </ul>
@@ -283,24 +283,24 @@
             <form id="form-agendamento" novalidate>
               <div class="campo-grupo">
                 <label for="nome">Nome completo <span class="obrigatorio">*</span></label>
-                <input type="text" id="nome" name="nome" class="campo" placeholder="Como posso te chamar?" autocomplete="name" required>
+                <input type="text" id="nome" name="nome" class="campo" maxlength="80" placeholder="Como posso te chamar?" autocomplete="name" required>
               </div>
 
               <div class="campo-dupla">
                 <div class="campo-grupo">
                   <label for="email">E-mail <span class="obrigatorio">*</span></label>
-                  <input type="email" id="email" name="email" class="campo" placeholder="seuemail@exemplo.com" autocomplete="email" required>
+                  <input type="email" id="email" name="email" class="campo" maxlength="120" placeholder="seuemail@exemplo.com" autocomplete="email" required>
                 </div>
 
                 <div class="campo-grupo">
                   <label for="telefone">WhatsApp <span class="obrigatorio">*</span></label>
-                  <input type="tel" id="telefone" name="telefone" class="campo" placeholder="(11) 99999-0000" autocomplete="tel" required>
+                  <input type="tel" id="telefone" name="telefone" class="campo" maxlength="15" placeholder="(11) 99999-0000" autocomplete="tel" required>
                 </div>
               </div>
 
               <div class="campo-grupo">
                 <label for="observacoes">Observações <span class="opcional">(opcional)</span></label>
-                <textarea id="observacoes" name="observacoes" class="campo campo--area" rows="2" placeholder="Ex.: primeira avaliação, pele sensível, alergias ou alguma dúvida"></textarea>
+                <textarea id="observacoes" name="observacoes" class="campo campo--area" rows="2" maxlength="500" placeholder="Ex.: primeira avaliação, pele sensível, alergias ou alguma dúvida"></textarea>
               </div>
 
               <div class="termo-box">
@@ -461,7 +461,7 @@
         <ol class="termo-lista">
           <li>
             <strong>Confirmação do horário</strong>
-            <p>Após o envio pelo site, a reserva fica vinculada ao seu nome, e-mail e WhatsApp. Um lembrete será enviado próximo à data para confirmar sua presença.</p>
+            <p>Após o envio pelo site, a reserva fica vinculada ao seu nome, e-mail e WhatsApp. A Luana confirma o horário com você pelo WhatsApp.</p>
           </li>
           <li>
             <strong>Tolerância de atraso</strong>
@@ -489,7 +489,7 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
   <script src="dados.js"></script>
   <script src="app.js"></script>
 </body>

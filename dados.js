@@ -259,9 +259,13 @@ async function agendar(servico, inicio, dadosCliente) {
   });
 
   if (error) {
-    const msg = error.message && error.message.includes('ocupado')
-      ? 'Esse horário acabou de ser ocupado. Escolha outro, por favor.'
-      : 'Não foi possível concluir a reserva agora. Tente novamente em instantes.';
+    let msg = 'Não foi possível concluir a reserva agora. Tente novamente em instantes.';
+    if (error.message && error.message.includes('ocupado')) {
+      msg = 'Esse horário acabou de ser ocupado. Escolha outro, por favor.';
+    } else if (!error.code) {
+      // sem código do banco = a resposta não chegou; a reserva pode ter sido gravada
+      msg = 'A conexão falhou e não sabemos se a reserva foi gravada. Antes de tentar de novo, confirme com a Luana pelo WhatsApp.';
+    }
     throw new Error(msg);
   }
 
