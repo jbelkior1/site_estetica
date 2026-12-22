@@ -243,63 +243,70 @@
     <section id="agendar" class="secao secao--bruma">
       <div class="conteudo">
         <div class="secao__cabeca revelar">
-          <h2>Reserve o seu <em>horário</em></h2>
-          <p class="secao__desc">Escolha o procedimento, o dia e o horário. Depois é só preencher seus dados e confirmar.</p>
+          <h2>Marque o seu <em>horário</em></h2>
+          <p class="secao__desc">São 4 passos, uma pergunta de cada vez. Se errar, é só tocar em Voltar.</p>
         </div>
 
-        <div class="agenda">
-          <div class="agenda__etapas">
-            <div class="etapa-card">
-              <p class="etapa__titulo"><span>1</span> Escolha o tratamento</p>
-              <div id="lista-servicos"></div>
-            </div>
+        <div id="agenda" class="agenda">
+          <ol id="passos" class="passos" aria-label="Passos do agendamento">
+            <li><span>1</span>Serviço</li>
+            <li><span>2</span>Dia</li>
+            <li><span>3</span>Horário</li>
+            <li><span>4</span>Seus dados</li>
+          </ol>
 
-            <div class="etapa-card">
-              <p class="etapa__titulo"><span>2</span> Escolha o dia</p>
-              <div id="lista-dias" class="dias"></div>
-            </div>
+          <button type="button" id="btn-voltar" class="voltar" hidden>&larr; Voltar</button>
 
-            <div class="etapa-card">
-              <p class="etapa__titulo"><span>3</span> Escolha o horário</p>
-              <div id="lista-horarios">
-                <p class="dica">Selecione um tratamento e um dia para ver os horários livres.</p>
-              </div>
-            </div>
+          <p id="mensagem" class="mensagem" role="status" aria-live="polite"></p>
+
+          <div class="etapa-card" data-passo="1">
+            <h3 class="etapa__titulo" tabindex="-1">O que você quer fazer?</h3>
+            <p class="etapa__ajuda">Toque em uma área e depois no serviço.</p>
+            <div id="lista-servicos"></div>
           </div>
 
-          <aside id="ficha" class="ficha">
-            <span class="carimbo" aria-hidden="true">Reservado</span>
+          <div class="etapa-card" data-passo="2" hidden>
+            <h3 class="etapa__titulo" tabindex="-1">Que dia você quer vir?</h3>
+            <p class="etapa__ajuda">Pelo site, o agendamento é só aos sábados. Para outro dia, fale com a Luana no WhatsApp.</p>
+            <div id="lista-dias" class="dias"></div>
+            <button type="button" id="btn-mais-datas" class="mais-datas">Ver mais datas</button>
+          </div>
 
-            <p class="ficha__titulo">Resumo da reserva</p>
+          <div class="etapa-card" data-passo="3" hidden>
+            <h3 class="etapa__titulo" tabindex="-1">Que horas fica melhor?</h3>
+            <p class="etapa__ajuda">Toque no horário. Só aparecem os que estão livres.</p>
+            <div id="lista-horarios"></div>
+          </div>
+
+          <div id="ficha" class="etapa-card ficha" data-passo="4" hidden>
+            <h3 class="etapa__titulo" tabindex="-1">Confira e coloque seus dados</h3>
             <dl class="ficha__resumo">
-              <div><dt>Tratamento</dt><dd id="r-servico">—</dd></div>
+              <div><dt>Serviço</dt><dd id="r-servico">—</dd></div>
               <div><dt>Dia</dt><dd id="r-dia">—</dd></div>
               <div><dt>Horário</dt><dd id="r-hora">—</dd></div>
               <div><dt>Duração</dt><dd id="r-duracao">—</dd></div>
             </dl>
 
-            <div class="ficha__divisor" aria-hidden="true"></div>
-
             <form id="form-agendamento" novalidate>
               <div class="campo-grupo">
-                <label for="nome">Nome completo <span class="obrigatorio">*</span></label>
+                <label for="nome">Seu nome</label>
                 <input type="text" id="nome" name="nome" class="campo" maxlength="80" placeholder="Como posso te chamar?" autocomplete="name" required>
               </div>
 
               <div class="campo-dupla">
                 <div class="campo-grupo">
-                  <label for="email">E-mail <span class="obrigatorio">*</span></label>
+                  <label for="email">Seu e-mail</label>
                   <input type="email" id="email" name="email" class="campo" maxlength="120" placeholder="seuemail@exemplo.com" autocomplete="email" required>
                 </div>
 
                 <div class="campo-grupo">
-                  <label for="telefone">WhatsApp <span class="obrigatorio">*</span></label>
+                  <label for="telefone">Seu WhatsApp (com o DDD)</label>
                   <input type="tel" id="telefone" name="telefone" class="campo" maxlength="15" placeholder="(11) 99999-0000" autocomplete="tel" required>
                 </div>
               </div>
 
               <div class="campo-grupo">
-                <label for="observacoes">Observações <span class="opcional">(opcional)</span></label>
+                <label for="observacoes">Quer avisar alguma coisa? <span class="opcional">(não precisa preencher)</span></label>
                 <textarea id="observacoes" name="observacoes" class="campo campo--area" rows="2" maxlength="500" placeholder="Ex.: primeira avaliação, pele sensível, alergias ou alguma dúvida"></textarea>
               </div>
 
@@ -317,16 +324,20 @@
                 </label>
               </div>
 
-              <button type="submit" class="botao botao--primario botao--largo">Confirmar agendamento</button>
+              <button type="submit" class="botao botao--primario botao--largo">Confirmar meu horário</button>
             </form>
 
-            <p id="mensagem" class="mensagem" role="status" aria-live="polite"></p>
-
-            <a id="link-whatsapp" class="botao botao--contorno botao--largo" target="_blank" rel="noopener" hidden>
+            <a id="link-whatsapp" class="botao botao--primario botao--largo" target="_blank" rel="noopener" hidden>
               <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-whats"/></svg>
-              Enviar confirmação no WhatsApp
+              Enviar para a Luana no WhatsApp
             </a>
-          </aside>
+            <button type="button" id="btn-outra" class="mais-datas">Marcar outro horário</button>
+          </div>
+
+          <p class="agenda__ajuda">
+            Ficou difícil?
+            <a href="https://wa.me/5511967966331?text=Ol%C3%A1%2C%20Luana!%20Quero%20marcar%20um%20hor%C3%A1rio." target="_blank" rel="noopener">Marque conversando com a Luana no WhatsApp</a>
+          </p>
         </div>
       </div>
     </section>

@@ -116,20 +116,62 @@ function montarCatalogo(lista) {
   });
 }
 
+// ----- Passo a passo: uma pergunta por tela -----
+let passoAtual = 1;
+
+function irPasso(n, rolar = true) {
+  passoAtual = n;
+  el('agenda').classList.remove('agenda--pronta');
+  document.querySelectorAll('[data-passo]').forEach(p => { p.hidden = Number(p.dataset.passo) !== n; });
+  document.querySelectorAll('#passos li').forEach((li, i) => {
+    li.classList.toggle('atual', i + 1 === n);
+    li.classList.toggle('feito', i + 1 < n);
+  });
+  el('btn-voltar').hidden = n === 1;
+  if (!rolar) return;
+  el('agenda').scrollIntoView({ behavior: 'smooth' });
+  document.querySelector(`[data-passo="${n}"] .etapa__titulo`)?.focus({ preventScroll: true });
+}
+
+function ativarPassos() {
+  irPasso(1, false);
+  el('btn-voltar').addEventListener('click', () => {
+    mostrarMensagem('');
+    irPasso(passoAtual - 1);
+  });
+  el('btn-outra').addEventListener('click', () => {
+    atualizarFicha();
+    irPasso(1);
+  });
+  el('btn-mais-datas').addEventListener('click', () => {
+    el('lista-dias').classList.add('dias--todas');
+    el('btn-mais-datas').hidden = true;
+  });
+}
+
 // ----- Agenda Etapa 1: serviços por categoria -----
+const NOME_AREA = { Facial: 'Rosto', Corporal: 'Corpo', Capilar: 'Cabelo', Unhas: 'Unhas' };
+
+function duracaoFalada(min) {
+  const horas = Math.floor(min / 60);
+  const resto = min % 60;
+  if (!horas) return `${resto} minutos`;
+  return `${horas} hora${horas > 1 ? 's' : ''}${resto ? ` e ${resto} minutos` : ''}`;
+}
+
 function montarOpcoesServico(lista) {
   const div = el('lista-servicos');
   div.innerHTML = '';
   [...new Set(lista.map(s => s.categoria))].forEach(categoria => {
-    const grupo = document.createElement('div');
-    grupo.className = 'grupo';
-    grupo.innerHTML = `<p class="grupo__titulo">${categoria}</p><div class="opcoes"></div>`;
+    const grupo = document.createElement('details');
+    grupo.className = 'area';
+    grupo.innerHTML = `<summary>${NOME_AREA[categoria] || categoria}</summary><div class="opcoes"></div>`;
 
     lista.filter(s => s.categoria === categoria).forEach(s => {
       const botao = document.createElement('button');
       botao.type = 'button';
       botao.className = 'opcao';
-      botao.innerHTML = `${s.nome} <small>${s.duracao_min} min</small>`;
+      botao.innerHTML = `<strong>${s.nome}</strong><small>${duracaoFalada(s.duracao_min)}</small>`;
       botao.addEventListener('click', () => escolherServico(s));
       botoesServico[s.id] = botao;
       grupo.querySelector('.opcoes').appendChild(botao);
@@ -141,13 +183,17 @@ function montarOpcoesServico(lista) {
 
 function escolherServico(servico) {
   estado.servico = servico;
-  if (botoesServico[servico.id]) {
-    marcarSelecionado(el('lista-servicos'), botoesServico[servico.id]);
+  const botao = botoesServico[servico.id];
+  if (botao) {
+    marcarSelecionado(el('lista-servicos'), botao);
+    const area = botao.closest?.('details');
+    if (area) area.open = true;
   }
   mostrarHorarios();
+  irPasso(2);
 }
 
-// ----- Agenda Etapa 2: faixa de dias disponíveis -----
+// ----- Agenda Etapa 2: dias disponíveis -----
 async function montarDias() {
   const dias = await listarDiasDisponiveis(14);
   const div = el('lista-dias');
@@ -158,16 +204,15 @@ async function montarDias() {
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.className = 'dia';
-    botao.setAttribute('aria-label', formatarDia(iso));
     botao.innerHTML = `
-      <small>${semPonto(d.toLocaleDateString('pt-BR', { weekday: 'short' }))}</small>
-      <strong>${d.getDate()}</strong>
-      <small>${semPonto(d.toLocaleDateString('pt-BR', { month: 'short' }))}</small>
+      <small>${d.toLocaleDateString('pt-BR', { weekday: 'long' })}</small>
+      <strong>${d.getDate()} de ${d.toLocaleDateString('pt-BR', { month: 'long' })}</strong>
     `;
     botao.addEventListener('click', () => {
       estado.dia = iso;
       marcarSelecionado(div, botao, '.dia');
       mostrarHorarios();
+      irPasso(3);
     });
     div.appendChild(botao);
   });
@@ -224,6 +269,7 @@ async function mostrarHorarios() {
         estado.horario = h;
         marcarSelecionado(div, botao);
         atualizarFicha();
+        irPasso(4);
       });
       grupo.querySelector('.opcoes').appendChild(botao);
     });
@@ -235,8 +281,8 @@ async function mostrarHorarios() {
 // ----- Ficha de resumo -----
 function atualizarFicha() {
   el('r-servico').textContent = estado.servico ? estado.servico.nome : '—';
-  el('r-duracao').textContent = estado.servico ? `${estado.servico.duracao_min} min` : '—';
-  el('r-dia').textContent = estado.dia ? formatarDia(estado.dia) : '—';
+  el('r-duracao').textContent = estado.servico ? duracaoFalada(estado.servico.duracao_min) : '—';
+  el('r-dia').textContent = estado.dia ? new Date(`${estado.dia}T00:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) : '—';
   el('r-hora').textContent = estado.horario ? formatarHora(estado.horario) : '—';
 
   el('ficha').classList.remove('ficha--confirmada');
@@ -245,6 +291,11 @@ function atualizarFicha() {
 }
 
 function mostrarMensagem(texto, erro = false) {
+  // erro nos dados aparece colado no botão; os demais avisos, no alto do passo
+  const msg = el('mensagem');
+  const botao = document.querySelector('#form-agendamento button[type="submit"]');
+  if (erro && passoAtual === 4 && botao) botao.before(msg);
+  else if (texto) el('btn-voltar').after(msg);
   el('mensagem').textContent = texto;
   el('mensagem').classList.toggle('mensagem--erro', erro);
 }
@@ -261,7 +312,7 @@ el('form-agendamento').addEventListener('submit', async (e) => {
   if (enviandoReserva) return;
 
   if (!estado.servico || !estado.dia || !estado.horario) {
-    mostrarMensagem('Escolha o tratamento, o dia e o horário ao lado antes de confirmar.', true);
+    mostrarMensagem('Escolha o serviço, o dia e o horário antes de confirmar.', true);
     return;
   }
 
@@ -317,9 +368,10 @@ el('form-agendamento').addEventListener('submit', async (e) => {
 
     await mostrarHorarios();
     el('r-hora').textContent = hora;
-    el('ficha').classList.add('ficha--confirmada');
+    el('agenda').classList.add('agenda--pronta');
+    el('agenda').scrollIntoView({ behavior: 'smooth' });
     mostrarMensagem(
-      `Pronto, ${nome}! Pré-reserva ${reserva.codigo} para ${dia} às ${hora}. Envie a mensagem pelo WhatsApp para a Luana confirmar.`
+      `Pronto, ${nome}! Seu horário está reservado para ${dia} às ${hora}. Falta um passo: envie a mensagem no WhatsApp para a Luana confirmar. Código: ${reserva.codigo}.`
     );
 
     let texto = `Olá, Luana! Nova reserva pelo site:\n\n`
@@ -345,6 +397,7 @@ el('form-agendamento').addEventListener('submit', async (e) => {
   } catch (erro) {
     if (janelaWhatsapp) janelaWhatsapp.close();
     await mostrarHorarios(); // atualiza a lista: o horário pode ter sido ocupado
+    irPasso(3);
     mostrarMensagem(erro.message, true);
   } finally {
     enviandoReserva = false;
@@ -429,6 +482,7 @@ function ativarCabecalhoScroll() {
 // ----- Início -----
 async function iniciar() {
   ativarCabecalhoScroll();
+  ativarPassos();
   ativarModalTermo();
   ativarMenuMobile();
 
