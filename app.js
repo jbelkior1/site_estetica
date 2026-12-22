@@ -254,7 +254,34 @@ function mostrarMensagem(texto, erro = false) {
   el('mensagem').classList.toggle('mensagem--erro', erro);
 }
 
-// ----- Formulário: monta a mensagem e abre o WhatsApp da Luana -----
+// ----- Mensagem que a Luana recebe (os asteriscos viram negrito no WhatsApp) -----
+const PERIODO_NA_MENSAGEM = { 'De manhã': 'manhã', 'De tarde': 'tarde', 'Tanto faz': 'sem preferência' };
+
+function montarMensagem(nome, observacoes) {
+  const data = new Date(`${estado.dia}T00:00:00`);
+  const diaSemana = data.toLocaleDateString('pt-BR', { weekday: 'long' });
+  const quando = ehSabado(estado.dia)
+    ? `*Horário:* ${estado.horario}`
+    : `*Período preferido:* ${PERIODO_NA_MENSAGEM[estado.horario]}`;
+
+  const linhas = [
+    'Olá, Luana! Gostaria de solicitar um agendamento.',
+    '',
+    `*Nome:* ${nome}`,
+    `*Serviço:* ${estado.servico.nome}`,
+    `*Data:* ${diaSemana}, ${data.toLocaleDateString('pt-BR')}`,
+    quando,
+  ];
+  if (observacoes) linhas.push(`*Observações:* ${observacoes}`);
+  linhas.push(
+    '',
+    'Li e concordo com o Termo de Agendamento.',
+    'Aguardo a sua confirmação. Obrigada!',
+  );
+  return linhas.join('\n');
+}
+
+// ----- Formulário: valida os dados e abre o WhatsApp da Luana -----
 el('form-agendamento').addEventListener('submit', (e) => {
   e.preventDefault();
 
@@ -278,27 +305,13 @@ el('form-agendamento').addEventListener('submit', (e) => {
     return;
   }
 
-  const dia = new Date(`${estado.dia}T00:00:00`);
-  const diaEscrito = `${dia.toLocaleDateString('pt-BR', { weekday: 'long' })}, ${dia.toLocaleDateString('pt-BR')}`;
-  const rotulo = ehSabado(estado.dia) ? 'Horário' : 'Período';
-
-  let texto = `Olá, Luana! Quero marcar um horário pelo site.\n\n`
-    + `Nome: ${nome}\n`
-    + `Serviço: ${estado.servico.nome}\n`
-    + `Dia: ${diaEscrito}\n`
-    + `${rotulo}: ${estado.horario}`;
-  if (observacoes) {
-    texto += `\nObservações: ${observacoes}`;
-  }
-  texto += `\n\nVocê pode confirmar?`;
-
-  const url = `https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(texto)}`;
+  const url = `https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(montarMensagem(nome, observacoes))}`;
   el('link-whatsapp').href = url;
   el('link-whatsapp').hidden = false;
   el('agenda').classList.add('agenda--pronta');
   el('agenda').scrollIntoView({ behavior: 'smooth' });
   mostrarMensagem(
-    `Quase lá, ${nome}! Toque em Enviar no WhatsApp. Seu horário só fica marcado quando a Luana responder confirmando.`
+    `Pedido pronto, ${nome}! Toque em Enviar no WhatsApp. O horário fica marcado quando a Luana confirmar.`
   );
   window.open(url, '_blank', 'noopener');
   e.target.reset();
