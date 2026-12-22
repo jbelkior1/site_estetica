@@ -276,7 +276,7 @@ function montarMensagem(nome, observacoes) {
   linhas.push(
     '',
     'Li e concordo com o Termo de Agendamento.',
-    'Aguardo a sua confirmação. Obrigada!',
+    'Aguardo a sua confirmação.',
   );
   return linhas.join('\n');
 }
