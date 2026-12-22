@@ -267,14 +267,14 @@
 
           <div class="etapa-card" data-passo="2" hidden>
             <h3 class="etapa__titulo" tabindex="-1">Que dia você quer vir?</h3>
-            <p class="etapa__ajuda">Pelo site, o agendamento é só aos sábados. Para outro dia, fale com a Luana no WhatsApp.</p>
+            <p class="etapa__ajuda">De segunda a sábado.</p>
             <div id="lista-dias" class="dias"></div>
             <button type="button" id="btn-mais-datas" class="mais-datas">Ver mais datas</button>
           </div>
 
           <div class="etapa-card" data-passo="3" hidden>
             <h3 class="etapa__titulo" tabindex="-1">Que horas fica melhor?</h3>
-            <p class="etapa__ajuda">Toque no horário. Só aparecem os que estão livres.</p>
+            <p id="ajuda-horario" class="etapa__ajuda"></p>
             <div id="lista-horarios"></div>
           </div>
 
@@ -291,18 +291,6 @@
               <div class="campo-grupo">
                 <label for="nome">Seu nome</label>
                 <input type="text" id="nome" name="nome" class="campo" maxlength="80" placeholder="Como posso te chamar?" autocomplete="name" required>
-              </div>
-
-              <div class="campo-dupla">
-                <div class="campo-grupo">
-                  <label for="email">Seu e-mail</label>
-                  <input type="email" id="email" name="email" class="campo" maxlength="120" placeholder="seuemail@exemplo.com" autocomplete="email" required>
-                </div>
-
-                <div class="campo-grupo">
-                  <label for="telefone">Seu WhatsApp (com o DDD)</label>
-                  <input type="tel" id="telefone" name="telefone" class="campo" maxlength="15" placeholder="(11) 99999-0000" autocomplete="tel" required>
-                </div>
               </div>
 
               <div class="campo-grupo">
@@ -324,12 +312,12 @@
                 </label>
               </div>
 
-              <button type="submit" class="botao botao--primario botao--largo">Confirmar meu horário</button>
+              <button type="submit" class="botao botao--primario botao--largo">Enviar pelo WhatsApp</button>
             </form>
 
             <a id="link-whatsapp" class="botao botao--primario botao--largo" target="_blank" rel="noopener" hidden>
               <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-whats"/></svg>
-              Enviar para a Luana no WhatsApp
+              Abrir o WhatsApp de novo
             </a>
             <button type="button" id="btn-outra" class="mais-datas">Marcar outro horário</button>
           </div>
@@ -466,13 +454,13 @@
 
       <div class="modal__corpo">
         <p class="modal__intro">
-          Para garantir um atendimento tranquilo, pontual e dedicado a você, leia as condições abaixo antes de concluir sua reserva:
+          Para garantir um atendimento tranquilo, pontual e dedicado a você, leia as condições abaixo antes de enviar o seu pedido:
         </p>
 
         <ol class="termo-lista">
           <li>
             <strong>Confirmação do horário</strong>
-            <p>Após o envio pelo site, a reserva fica vinculada ao seu nome, e-mail e WhatsApp. A Luana confirma o horário com você pelo WhatsApp.</p>
+            <p>O site envia o seu pedido pelo WhatsApp. O horário só está marcado depois que a Luana responder confirmando.</p>
           </li>
           <li>
             <strong>Tolerância de atraso</strong>
@@ -488,7 +476,7 @@
           </li>
           <li>
             <strong>Privacidade dos seus dados (LGPD)</strong>
-            <p>Seus dados (nome, e-mail, WhatsApp e observações) são utilizados exclusivamente para organizar o seu agendamento e realizar o atendimento com a Luana Rocha, nunca sendo compartilhados com terceiros.</p>
+            <p>Seus dados (nome e observações) vão na mensagem de WhatsApp, não ficam guardados no site e são utilizados exclusivamente para organizar o seu agendamento e realizar o atendimento com a Luana Rocha, nunca sendo compartilhados com terceiros.</p>
           </li>
         </ol>
       </div>
@@ -500,7 +488,6 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
   <script src="dados.js"></script>
   <script src="app.js"></script>
 </body>

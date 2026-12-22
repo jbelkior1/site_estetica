@@ -1,6 +1,6 @@
 // =====================================================================
 // app.js: controla a interface, filtros, modal de termo e agendamento.
-// Os dados continuam isolados em dados.js para facilitar o Supabase depois.
+// Serviços e horários ficam em dados.js.
 // =====================================================================
 
 const WHATSAPP_LUANA = '5511967966331';
@@ -20,31 +20,6 @@ const el = id => document.getElementById(id);
 function marcarSelecionado(container, botao, seletor = '.opcao') {
   container.querySelectorAll(seletor).forEach(b => b.classList.remove('selecionado'));
   botao.classList.add('selecionado');
-}
-
-function formatarHora(data) {
-  return data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-}
-
-function formatarDia(iso) {
-  const d = new Date(`${iso}T00:00:00`);
-  return d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
-}
-
-function semPonto(texto) {
-  return texto.replace('.', '');
-}
-
-function mascararTelefone(valor) {
-  const digitos = valor.replace(/\D/g, '').slice(0, 11);
-  if (digitos.length <= 2) return digitos;
-  if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
-  if (digitos.length <= 10) return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
-  return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
-}
-
-function emailValido(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 // ----- Faixa corrida -----
@@ -194,8 +169,8 @@ function escolherServico(servico) {
 }
 
 // ----- Agenda Etapa 2: dias disponíveis -----
-async function montarDias() {
-  const dias = await listarDiasDisponiveis(14);
+function montarDias() {
+  const dias = listarDiasDisponiveis(14);
   const div = el('lista-dias');
   div.innerHTML = '';
 
@@ -218,64 +193,43 @@ async function montarDias() {
   });
 }
 
-// ----- Agenda Etapa 3: horários livres -----
-let buscaHorarios = 0;
+// ----- Agenda Etapa 3: horário (sábado) ou período (semana) -----
+function ehSabado(iso) {
+  return new Date(`${iso}T00:00:00`).getDay() === 6;
+}
 
-async function mostrarHorarios() {
-  const busca = ++buscaHorarios;
+function mostrarHorarios() {
   estado.horario = null;
   atualizarFicha();
 
   const div = el('lista-horarios');
-  if (!estado.servico || !estado.dia) {
-    div.innerHTML = '<p class="dica">Selecione um tratamento e um dia para ver os horários livres.</p>';
-    return;
-  }
-
-  div.innerHTML = '<p class="dica">Carregando horários...</p>';
-  let horarios;
-  try {
-    horarios = await listarHorariosLivres(estado.dia, estado.servico);
-  } catch (erro) {
-    if (busca !== buscaHorarios) return;
-    div.innerHTML = '<p class="dica">Não foi possível carregar os horários. Toque no dia novamente para tentar.</p>';
-    return;
-  }
-  if (busca !== buscaHorarios) return; // a cliente já escolheu outro dia ou tratamento
   div.innerHTML = '';
+  if (!estado.servico || !estado.dia) return;
 
-  if (horarios.length === 0) {
-    div.innerHTML = '<p class="dica">Nenhum horário livre nesse dia. Tente escolher outro dia acima.</p>';
-    return;
-  }
+  const sabado = ehSabado(estado.dia);
+  el('ajuda-horario').textContent = sabado
+    ? 'Toque no horário que você prefere. A Luana confirma se ele está livre.'
+    : 'Toque no período que você prefere. A Luana combina a hora certa com você.';
 
-  const periodos = [
-    ['Manhã', horarios.filter(h => h.getHours() < 12)],
-    ['Tarde', horarios.filter(h => h.getHours() >= 12)],
-  ];
+  const opcoes = document.createElement('div');
+  opcoes.className = 'opcoes';
+  const lista = sabado ? listarHorariosSabado(estado.servico.duracao_min) : PERIODOS_SEMANA;
 
-  periodos.forEach(([nome, lista]) => {
-    if (lista.length === 0) return;
-    const grupo = document.createElement('div');
-    grupo.className = 'grupo';
-    grupo.innerHTML = `<p class="grupo__titulo">${nome}</p><div class="opcoes"></div>`;
-
-    lista.forEach(h => {
-      const botao = document.createElement('button');
-      botao.type = 'button';
-      botao.className = 'opcao';
-      botao.textContent = formatarHora(h);
-      botao.addEventListener('click', () => {
-        estado.horario = h;
-        marcarSelecionado(div, botao);
-        atualizarFicha();
-        irPasso(4);
-      });
-      grupo.querySelector('.opcoes').appendChild(botao);
+  lista.forEach(opcao => {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'opcao';
+    botao.textContent = opcao;
+    botao.addEventListener('click', () => {
+      estado.horario = opcao;
+      marcarSelecionado(div, botao);
+      atualizarFicha();
+      irPasso(4);
     });
-
-    div.appendChild(grupo);
+    opcoes.appendChild(botao);
   });
+
+  div.appendChild(opcoes);
 }
 
 // ----- Ficha de resumo -----
@@ -283,7 +237,7 @@ function atualizarFicha() {
   el('r-servico').textContent = estado.servico ? estado.servico.nome : '—';
   el('r-duracao').textContent = estado.servico ? duracaoFalada(estado.servico.duracao_min) : '—';
   el('r-dia').textContent = estado.dia ? new Date(`${estado.dia}T00:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) : '—';
-  el('r-hora').textContent = estado.horario ? formatarHora(estado.horario) : '—';
+  el('r-hora').textContent = estado.horario || '—';
 
   el('ficha').classList.remove('ficha--confirmada');
   el('mensagem').textContent = '';
@@ -300,109 +254,54 @@ function mostrarMensagem(texto, erro = false) {
   el('mensagem').classList.toggle('mensagem--erro', erro);
 }
 
-// ----- Formulário de agendamento (nome, e-mail, WhatsApp, observações e termo) -----
-el('telefone').addEventListener('input', (e) => {
-  e.target.value = mascararTelefone(e.target.value);
-});
-
-let enviandoReserva = false;
-
-el('form-agendamento').addEventListener('submit', async (e) => {
+// ----- Formulário: monta a mensagem e abre o WhatsApp da Luana -----
+el('form-agendamento').addEventListener('submit', (e) => {
   e.preventDefault();
-  if (enviandoReserva) return;
 
   if (!estado.servico || !estado.dia || !estado.horario) {
-    mostrarMensagem('Escolha o serviço, o dia e o horário antes de confirmar.', true);
+    mostrarMensagem('Escolha o serviço, o dia e o horário antes de enviar.', true);
     return;
   }
 
   const nome = el('nome').value.trim();
-  const email = el('email').value.trim();
-  const telefone = el('telefone').value.trim();
   const observacoes = el('observacoes').value.trim();
-  const aceitouTermo = el('aceite-termo').checked;
 
   if (!nome) {
-    mostrarMensagem('Por favor, informe o seu nome completo.', true);
+    mostrarMensagem('Por favor, escreva o seu nome.', true);
     el('nome').focus();
     return;
   }
 
-  if (!email || !emailValido(email)) {
-    mostrarMensagem('Por favor, informe um e-mail válido.', true);
-    el('email').focus();
-    return;
-  }
-
-  if (telefone.replace(/\D/g, '').length < 10) {
-    mostrarMensagem('Por favor, informe seu WhatsApp com DDD.', true);
-    el('telefone').focus();
-    return;
-  }
-
-  if (!aceitouTermo) {
+  if (!el('aceite-termo').checked) {
     mostrarMensagem('Para concluir, marque que leu e concorda com o Termo de Agendamento.', true);
     el('aceite-termo').focus();
     return;
   }
 
-  const servico = estado.servico;
-  const horario = estado.horario;
+  const dia = new Date(`${estado.dia}T00:00:00`);
+  const diaEscrito = `${dia.toLocaleDateString('pt-BR', { weekday: 'long' })}, ${dia.toLocaleDateString('pt-BR')}`;
+  const rotulo = ehSabado(estado.dia) ? 'Horário' : 'Período';
 
-  const janelaWhatsapp = window.open('', '_blank');
-  const botaoEnviar = e.target.querySelector('button[type="submit"]');
-  enviandoReserva = true;
-  botaoEnviar.disabled = true;
-
-  try {
-    const reserva = await agendar(servico, horario, {
-      nome,
-      email,
-      telefone,
-      observacoes,
-      aceitouTermo,
-    });
-
-    const dia = horario.toLocaleDateString('pt-BR');
-    const hora = formatarHora(horario);
-
-    await mostrarHorarios();
-    el('r-hora').textContent = hora;
-    el('agenda').classList.add('agenda--pronta');
-    el('agenda').scrollIntoView({ behavior: 'smooth' });
-    mostrarMensagem(
-      `Pronto, ${nome}! Seu horário está reservado para ${dia} às ${hora}. Falta um passo: envie a mensagem no WhatsApp para a Luana confirmar. Código: ${reserva.codigo}.`
-    );
-
-    let texto = `Olá, Luana! Nova reserva pelo site:\n\n`
-      + `Tratamento: ${servico.nome}\n`
-      + `Data: ${dia}\n`
-      + `Horário: ${hora}\n\n`
-      + `Cliente: ${nome}\n`
-      + `WhatsApp: ${telefone}\n`
-      + `E-mail: ${email}\n\n`
-      + `Código: ${reserva.codigo}`;
-    if (observacoes) {
-      texto += `\n\nObservações: ${observacoes}`;
-    }
-
-    const urlWhatsapp = `https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(texto)}`;
-    el('link-whatsapp').href = urlWhatsapp;
-    el('link-whatsapp').hidden = false;
-    if (janelaWhatsapp) {
-      janelaWhatsapp.location.href = urlWhatsapp;
-    }
-
-    e.target.reset();
-  } catch (erro) {
-    if (janelaWhatsapp) janelaWhatsapp.close();
-    await mostrarHorarios(); // atualiza a lista: o horário pode ter sido ocupado
-    irPasso(3);
-    mostrarMensagem(erro.message, true);
-  } finally {
-    enviandoReserva = false;
-    botaoEnviar.disabled = false;
+  let texto = `Olá, Luana! Quero marcar um horário pelo site.\n\n`
+    + `Nome: ${nome}\n`
+    + `Serviço: ${estado.servico.nome}\n`
+    + `Dia: ${diaEscrito}\n`
+    + `${rotulo}: ${estado.horario}`;
+  if (observacoes) {
+    texto += `\nObservações: ${observacoes}`;
   }
+  texto += `\n\nVocê pode confirmar?`;
+
+  const url = `https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(texto)}`;
+  el('link-whatsapp').href = url;
+  el('link-whatsapp').hidden = false;
+  el('agenda').classList.add('agenda--pronta');
+  el('agenda').scrollIntoView({ behavior: 'smooth' });
+  mostrarMensagem(
+    `Quase lá, ${nome}! Toque em Enviar no WhatsApp. Seu horário só fica marcado quando a Luana responder confirmando.`
+  );
+  window.open(url, '_blank', 'noopener');
+  e.target.reset();
 });
 
 // ----- Modal do Termo de Agendamento -----
@@ -491,7 +390,7 @@ async function iniciar() {
   montarCatalogo(todosServicos);
   montarOpcoesServico(todosServicos);
   ativarRevelar();
-  await montarDias();
+  montarDias();
 }
 
 iniciar();

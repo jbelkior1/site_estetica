@@ -1,6 +1,6 @@
 // =====================================================================
-// dados.js: serviços, horários e ligação com o Supabase (reservas).
-// O app.js continua igual; só este arquivo fala com o banco.
+// dados.js: serviços e horários de atendimento.
+// O site não grava reserva: o pedido vai pelo WhatsApp e a Luana confirma.
 // =====================================================================
 
 // Tratamentos: lista do material da Luana Rocha.
@@ -165,9 +165,9 @@ const servicos = [
   },
 ];
 
-// Horário de atendimento (em minutos desde 00:00).
+// Horário de atendimento (sábado em minutos desde 00:00).
 const HORARIO = {
-  dias: [6],                  // 0 = domingo, 1 = segunda ... 6 = sábado (online: somente sábado)
+  dias: [1, 2, 3, 4, 5, 6],   // 0 = domingo, 1 = segunda ... 6 = sábado
   abertura: 9 * 60,           // 09:00
   fechamento: 16 * 60,        // 16:00
   almocoInicio: 12 * 60,      // 12:00
@@ -175,109 +175,35 @@ const HORARIO = {
   passo: 30,                  // intervalos de 30 em 30 min
 };
 
-// ----- Supabase: reservas compartilhadas entre todas as pessoas -----
-// A chave publishable é pública por desenho. A segurança fica no banco (RLS + funções).
-const SUPABASE_URL = 'https://naygeopwdcfwktuxoiwp.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_dwymbMBtsuuLbojkjq-cMw_rLYBCClx';
-const supabaseCliente = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-function temConflito(inicio, fim, ocupados) {
-  return ocupados.some(a => inicio < a.fim && fim > a.inicio);
-}
+// De segunda a sexta é horário marcado: a cliente diz o período e a Luana combina a hora
+const PERIODOS_SEMANA = ['De manhã', 'De tarde', 'Tanto faz'];
 
 async function listarServicos() {
   return servicos;
 }
 
-// Próximos dias em que a Luana atende, no formato 'AAAA-MM-DD'
-async function listarDiasDisponiveis(quantidade) {
+// Próximos dias de atendimento, a partir de amanhã, no formato 'AAAA-MM-DD'
+function listarDiasDisponiveis(quantidade) {
   const dias = [];
   const dia = new Date();
   dia.setHours(0, 0, 0, 0);
   while (dias.length < quantidade) {
+    dia.setDate(dia.getDate() + 1);
     if (HORARIO.dias.includes(dia.getDay())) {
       dias.push(dia.toLocaleDateString('en-CA'));
     }
-    dia.setDate(dia.getDate() + 1);
   }
   return dias;
 }
 
-// Busca no banco os horários já ocupados naquele dia (sem nome, telefone ou e-mail)
-async function carregarOcupados(data) {
-  const { data: linhas, error } = await supabaseCliente.rpc('horarios_ocupados', { dia: data });
-  if (error) {
-    throw new Error('Não foi possível carregar os horários agora. Tente novamente em instantes.');
+// Horas que cabem no sábado para um serviço daquela duração, pulando o almoço
+function listarHorariosSabado(duracao) {
+  const horas = [];
+  for (let min = HORARIO.abertura; min + duracao <= HORARIO.fechamento; min += HORARIO.passo) {
+    if (min < HORARIO.almocoFim && min + duracao > HORARIO.almocoInicio) continue;
+    const h = String(Math.floor(min / 60)).padStart(2, '0');
+    const m = String(min % 60).padStart(2, '0');
+    horas.push(`${h}:${m}`);
   }
-  return linhas.map(l => ({ inicio: new Date(l.inicio), fim: new Date(l.fim) }));
-}
-
-async function listarHorariosLivres(data, servico) {
-  const dia = new Date(`${data}T00:00:00`);
-  if (!HORARIO.dias.includes(dia.getDay())) return [];
-
-  const ocupados = await carregarOcupados(data);
-
-  const livres = [];
-  for (let min = HORARIO.abertura; min + servico.duracao_min <= HORARIO.fechamento; min += HORARIO.passo) {
-    const fimMin = min + servico.duracao_min;
-    const pegaAlmoco = min < HORARIO.almocoFim && fimMin > HORARIO.almocoInicio;
-    if (pegaAlmoco) continue;
-
-    const inicio = new Date(dia);
-    inicio.setMinutes(min);
-    const fim = new Date(inicio.getTime() + servico.duracao_min * 60000);
-
-    if (!temConflito(inicio, fim, ocupados) && inicio > new Date()) {
-      livres.push(inicio);
-    }
-  }
-  return livres;
-}
-
-async function agendar(servico, inicio, dadosCliente) {
-  const cliente = typeof dadosCliente === 'object'
-    ? dadosCliente
-    : { nome: dadosCliente, email: '', telefone: '', observacoes: '', aceitouTermo: true };
-
-  if (!cliente.aceitouTermo) {
-    throw new Error('É necessário concordar com o Termo de Agendamento para confirmar.');
-  }
-
-  const fim = new Date(inicio.getTime() + servico.duracao_min * 60000);
-
-  // O banco revalida o horário e impede duplicado, mesmo se duas pessoas confirmarem juntas
-  const { data: codigo, error } = await supabaseCliente.rpc('criar_reserva', {
-    p_servico_id: String(servico.id),
-    p_servico_nome: servico.nome,
-    p_inicio: inicio.toISOString(),
-    p_fim: fim.toISOString(),
-    p_nome: cliente.nome,
-    p_email: cliente.email,
-    p_telefone: cliente.telefone,
-    p_observacoes: cliente.observacoes || '',
-  });
-
-  if (error) {
-    let msg = 'Não foi possível concluir a reserva agora. Tente novamente em instantes.';
-    if (error.message && error.message.includes('ocupado')) {
-      msg = 'Esse horário acabou de ser ocupado. Escolha outro, por favor.';
-    } else if (!error.code) {
-      // sem código do banco = a resposta não chegou; a reserva pode ter sido gravada
-      msg = 'A conexão falhou e não sabemos se a reserva foi gravada. Antes de tentar de novo, confirme com a Luana pelo WhatsApp.';
-    }
-    throw new Error(msg);
-  }
-
-  return {
-    codigo,
-    servico_id: servico.id,
-    servico_nome: servico.nome,
-    inicio,
-    fim,
-    nome: cliente.nome,
-    email: cliente.email,
-    telefone: cliente.telefone,
-    observacoes: cliente.observacoes || '',
-  };
+  return horas;
 }
