@@ -33,13 +33,13 @@ function montarFaixa(lista) {
 
 // ----- Catálogo: um bloco por categoria, com a foto ao lado (como na referência) -----
 const CATALOGO = {
-  Facial:   { id: 'cat-facial',   titulo: 'faciais',   foto: 'img/especialidade-facial.jpg',
+  Facial:   { id: 'cat-facial',   titulo: 'faciais',   pergunta: 'facial',   foto: 'img/especialidade-facial.jpg',
               alt: 'Ambiente e produtos de estética facial sob luz natural' },
-  Corporal: { id: 'cat-corporal', titulo: 'corporais', foto: 'img/especialidade-corporal.jpg',
+  Corporal: { id: 'cat-corporal', titulo: 'corporais', pergunta: 'corporal', foto: 'img/especialidade-corporal.jpg',
               alt: 'Maca com toalhas claras e óleo para estética corporal' },
-  Capilar:  { id: 'cat-capilar',  titulo: 'capilares', foto: 'img/especialidade-capilar.jpg',
+  Capilar:  { id: 'cat-capilar',  titulo: 'capilares', pergunta: 'capilar', foto: 'img/especialidade-capilar.jpg',
               alt: 'Sérum, escova de madeira e toalhas para cuidados capilares' },
-  Unhas:    { id: 'cat-unhas',    titulo: 'de unhas',  foto: 'img/especialidade-unhas.jpg',
+  Unhas:    { id: 'cat-unhas',    titulo: 'de unhas',  pergunta: 'de unhas',  foto: 'img/especialidade-unhas.jpg',
               alt: 'Mesa de manicure com esmaltes e ferramentas para cuidados das unhas' },
 };
 
@@ -78,7 +78,7 @@ function montarCatalogo(lista) {
 
     const ajuda = document.createElement('li');
     ajuda.innerHTML = `
-      <a href="https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(`Olá, Luana! Quero saber qual procedimento ${categoria.toLowerCase()} combina comigo.`)}"
+      <a href="https://wa.me/${WHATSAPP_LUANA}?text=${encodeURIComponent(`Olá, Luana! Quero saber qual procedimento ${info.pergunta || categoria.toLowerCase()} combina comigo.`)}"
          class="servico servico--ajuda" target="_blank" rel="noopener">
         <span class="servico__nome">Não sabe qual escolher?</span>
         <span class="servico__desc">Conte o que você quer melhorar e a Luana indica o procedimento certo.</span>
@@ -207,6 +207,7 @@ function mostrarHorarios() {
   if (!estado.servico || !estado.dia) return;
 
   const sabado = ehSabado(estado.dia);
+  el('titulo-horario').textContent = sabado ? 'Qual horário fica melhor?' : 'Qual período fica melhor?';
   el('ajuda-horario').textContent = sabado
     ? 'Toque no horário que você prefere. A Luana confirma se ele está livre.'
     : 'Toque no período que você prefere. A Luana combina a hora certa com você.';
@@ -237,6 +238,7 @@ function atualizarFicha() {
   el('r-servico').textContent = estado.servico ? estado.servico.nome : '—';
   el('r-duracao').textContent = estado.servico ? duracaoFalada(estado.servico.duracao_min) : '—';
   el('r-dia').textContent = estado.dia ? new Date(`${estado.dia}T00:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) : '—';
+  el('r-rotulo-hora').textContent = estado.dia && !ehSabado(estado.dia) ? 'Período' : 'Horário';
   el('r-hora').textContent = estado.horario || '—';
 
   el('ficha').classList.remove('ficha--confirmada');
@@ -255,14 +257,13 @@ function mostrarMensagem(texto, erro = false) {
 }
 
 // ----- Mensagem que a Luana recebe (os asteriscos viram negrito no WhatsApp) -----
-const PERIODO_NA_MENSAGEM = { 'De manhã': 'manhã', 'De tarde': 'tarde', 'Tanto faz': 'sem preferência' };
 
 function montarMensagem(nome, observacoes) {
   const data = new Date(`${estado.dia}T00:00:00`);
   const diaSemana = data.toLocaleDateString('pt-BR', { weekday: 'long' });
   const quando = ehSabado(estado.dia)
     ? `*Horário:* ${estado.horario}`
-    : `*Período preferido:* ${PERIODO_NA_MENSAGEM[estado.horario]}`;
+    : `*Período preferido:* ${estado.horario.toLowerCase()}`;
 
   const linhas = [
     'Olá, Luana! Gostaria de solicitar um agendamento.',
@@ -311,7 +312,7 @@ el('form-agendamento').addEventListener('submit', (e) => {
   el('agenda').classList.add('agenda--pronta');
   el('agenda').scrollIntoView({ behavior: 'smooth' });
   mostrarMensagem(
-    `Pedido pronto, ${nome}! Toque em Enviar no WhatsApp. O horário fica marcado quando a Luana confirmar.`
+    `Falta só um passo, ${nome}: no WhatsApp, toque em Enviar. Se o WhatsApp não abriu, toque no botão abaixo.`
   );
   window.open(url, '_blank', 'noopener');
   e.target.reset();

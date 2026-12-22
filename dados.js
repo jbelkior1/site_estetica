@@ -176,7 +176,7 @@ const HORARIO = {
 };
 
 // De segunda a sexta é horário marcado: a cliente diz o período e a Luana combina a hora
-const PERIODOS_SEMANA = ['De manhã', 'De tarde', 'Tanto faz'];
+const PERIODOS_SEMANA = ['Manhã', 'Tarde', 'Qualquer período'];
 
 async function listarServicos() {
   return servicos;
